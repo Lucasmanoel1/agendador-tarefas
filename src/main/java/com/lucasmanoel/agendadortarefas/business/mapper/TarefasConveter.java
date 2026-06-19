@@ -13,8 +13,6 @@ public interface TarefasConveter {
 
     TarefasDTORecords paraTerefaDTO(TarefasEntity entity);
 
-    List<TarefasEntity> paraListaTerefasEntity(List<TarefasDTORecords> dto);
-
     List<TarefasDTORecords> paraListaTerefasDTO(List<TarefasEntity> entity);
 
 
