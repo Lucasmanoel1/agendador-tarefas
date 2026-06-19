@@ -8,21 +8,22 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
 @Service
-public class UserDetailsServiceImpl{
+public class UserDetailsServiceImpl implements UserDetailsService {
 
     @Autowired
     private UsuarioClient client;
 
-    // Implementação do metodo para carregar detalhes do usuário pelo e-mail
-
-    public UserDetails carregaDadosUsuario(String email, String token){
-        UsuarioDTO usuarioDTO = client.buscaUsuarioPorEmail(email, token);
-        return User
-                .withUsername(usuarioDTO.getEmail())
-                .password(usuarioDTO.getSenha())
+    @Override
+    public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
+        return User.builder()
+                .username(email)
+                .password("")
+                .roles("USER")
                 .build();
     }
 }
