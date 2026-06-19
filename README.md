@@ -1,113 +1,43 @@
-# 📅 MS-Agendador-Tarefas
+# agendador-tarefas
+Microsserviço de gerenciamento de tarefas agendadas do sistema Agendador de Tarefas. Persiste tarefas em MongoDB, valida autenticação via JWT e expõe endpoints para criação, consulta, atualização e exclusão de tarefas, com filtro por período.
 
-Microserviço responsável pelo gerenciamento de tarefas agendadas na plataforma. Persiste tarefas em MongoDB, valida autenticação via JWT e expõe endpoints para criação, consulta, atualização e exclusão de tarefas com suporte a filtro por período.
+## Stack
+- Java 17
+- Spring Boot
+- Spring Security + JWT (java-jwt)
+- Spring Data MongoDB
+- MongoDB
+- OpenFeign (comunicação com o serviço usuario)
+- MapStruct
+- Gradle
+- SonarQube
 
----
+## API
+Todas as rotas exigem o header `Authorization` com um JWT válido emitido pelo serviço `usuario`.
 
-## 🏗️ Arquitetura do sistema
+| Método | Rota | Descrição |
+|--------|------|-----------|
+| POST | /tarefas | Criar uma nova tarefa |
+| GET | /tarefas | Listar todas as tarefas do usuário autenticado |
+| GET | /tarefas/eventos?dataInicial=&dataFinal= | Buscar tarefas pendentes em um período |
+| PUT | /tarefas?id= | Atualizar uma tarefa |
+| PATCH | /tarefas?id=&status= | Alterar apenas o status da tarefa |
+| DELETE | /tarefas?id= | Remover uma tarefa |
 
-```
-Frontend
-    └── BFF (bff-agendador) :8083
-            ├── MS-Usuario      :8080  → PostgreSQL
-            ├── MS-Agendador    :8081  → MongoDB  ← você está aqui
-            └── MS-Notificacao  :8082  → SMTP (e-mail)
-```
+## Regras de negocio
+- Toda tarefa nasce com status **PENDENTE**.
+- Transições de status válidas: `PENDENTE → NOTIFICADO` e `PENDENTE → CANCELADO`.
+- A busca por período (`/tarefas/eventos`) retorna apenas tarefas com status PENDENTE.
+- O vínculo da tarefa com o usuário é resolvido a partir do token JWT.
 
-> **Importante:** Os endpoints deste serviço **não devem ser acessados diretamente**. Toda comunicação deve passar pelo BFF.
-
----
-
-## 🚀 Tecnologias
-
-| Tecnologia | Uso |
-|---|---|
-| Java 17 | Linguagem |
-| Spring Boot 4.0.3 | Framework |
-| Spring Security + JWT (JJWT 0.13) | Autenticação |
-| Spring Data MongoDB | Persistência |
-| MongoDB | Banco de dados NoSQL |
-| Spring Cloud OpenFeign | Comunicação com MS-Usuario |
-| MapStruct | Mapeamento de objetos |
-| Lombok | Redução de boilerplate |
-| SonarQube | Qualidade de código |
-| Docker | Containerização |
-| GitHub Actions | CI/CD |
-
----
-
-## 📋 Endpoints
-
-| Método | Rota | Descrição | Auth |
-|---|---|---|---|
-| `POST` | `/tarefas` | Cria nova tarefa | ✅ |
-| `GET` | `/tarefas` | Lista todas as tarefas do usuário | ✅ |
-| `GET` | `/tarefas/eventos?dataInicial=&dataFinal=` | Busca tarefas por período com status PENDENTE | ✅ |
-| `PUT` | `/tarefas?id=` | Atualiza tarefa completa | ✅ |
-| `PATCH` | `/tarefas?id=&status=` | Altera apenas o status da tarefa | ✅ |
-| `DELETE` | `/tarefas?id=` | Remove tarefa por ID | ✅ |
-
-> ✅ = Requer header `Authorization: Bearer {token}`
-
-### Status possíveis de uma tarefa
-
-```
-PENDENTE → NOTIFICADO
-PENDENTE → CANCELADO
-```
-
----
-
-## ⚙️ Como executar
-
-### Pré-requisitos
-- Docker e Docker Compose instalados
-
-### Com Docker Compose
-
+## Executando localmente
+Requer MongoDB em `localhost:27017`.
 ```bash
-docker-compose up --build
+./gradlew bootRun
 ```
+Serviço sobe na porta **8081**.
 
-O serviço subirá em `http://localhost:8081`
+## Executando com Docker
+Este serviço faz parte de um ambiente multi-container. Consulte o repositório principal da organização [agendador-tarefas](https://github.com/Lucasmanoel1) para o `docker-compose.yml` completo.
 
-### Variáveis de ambiente
-
-| Variável | Descrição |
-|---|---|
-| `SPRING_DATA_MONGODB_URI` | URI de conexão com o MongoDB |
-
----
-
-## 🗂️ Estrutura do projeto
-
-```
-src/main/java/com/lucasmanoel/agendadortarefas/
-├── business/
-│   ├── TarefasService.java           # Regras de negócio
-│   ├── dto/
-│   │   ├── TarefasDTORecords.java    # DTO de tarefa (record)
-│   │   └── UsuarioDTO.java           # DTO de usuário (Feign)
-│   └── mapper/                       # MapStruct converters
-├── controller/
-│   └── TarefasController.java        # Endpoints REST
-├── infrastructure/
-│   ├── client/
-│   │   └── UsuarioClient.java        # Feign Client → MS-Usuario
-│   ├── entity/
-│   │   └── TarefasEntity.java        # Documento MongoDB
-│   ├── enums/
-│   │   └── StatusNotificacaoEnum.java # PENDENTE | NOTIFICADO | CANCELADO
-│   ├── exceptions/                   # Exceções customizadas
-│   ├── repository/
-│   │   └── TarefasRepository.java    # Repositório MongoDB
-│   └── security/                     # JWT + Spring Security
-```
-
----
-
-## 🔗 Repositórios relacionados
-
-- [bff-agendador](https://github.com/Lucasmanoel1/bff-agendador-tarefas) — Gateway de entrada
-- [usuario](https://github.com/Lucasmanoel1/usuario) — Gerenciamento de usuários
-- [notificacao](https://github.com/Lucasmanoel1/notificacao) — Envio de e-mails
+> Este serviço não deve ser acessado diretamente pelo frontend — toda comunicação passa pelo [bff-agendador](https://github.com/Lucasmanoel1/bff-agendador-tarefas).
